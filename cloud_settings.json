@@ -1,7 +1,7 @@
 {
   "diesel_by_carrier": {
     "Drost": 27.0,
-    "Van Heugten Transport": 20.0,
+    "Van Heugten Transport": 15.0,
     "XPO Logistics Netherlands B.V.": 33.8
   },
   "road_charge_by_carrier": {
