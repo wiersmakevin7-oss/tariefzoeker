@@ -21,10 +21,9 @@ from rate_models import RateRow
 APP_DIR = Path(__file__).resolve().parent
 DATA_DIR = APP_DIR / "data"
 DEFAULT_WORKBOOK = DATA_DIR / "TFF Joure, export tarieven geldig tm 30-06-2026.xlsx"
-VAN_HEUGTEN_WORKBOOK = DATA_DIR / "Tarieven Calculator 2026 Van Heugten Transport (Duitsland EXPORT) (1).xlsx"
-VAN_HEUGTEN_FR_WORKBOOK = DATA_DIR / "Tarieven Calculator per 01-07-2026 Van Heugten Transport (Frankrijk EXPORT).xlsx"
+VAN_HEUGTEN_WORKBOOK = DATA_DIR / "VHT Tarievencalculator 2027 FR + DE.xlsx"
 DROST_WORKBOOK = DATA_DIR / "Export Drost offerte 2026-1 (1).xlsx"
-DEFAULT_WORKBOOKS = [DEFAULT_WORKBOOK, VAN_HEUGTEN_WORKBOOK, VAN_HEUGTEN_FR_WORKBOOK, DROST_WORKBOOK]
+DEFAULT_WORKBOOKS = [DEFAULT_WORKBOOK, VAN_HEUGTEN_WORKBOOK, DROST_WORKBOOK]
 SETTINGS_FILE = APP_DIR / "settings.json"
 GITHUB_SETTINGS_PATH = "cloud_settings.json"
 GITHUB_REPO = "wiersmakevin7-oss/tariefzoeker"
@@ -212,7 +211,7 @@ def sheet_transits(ws: openpyxl.worksheet.worksheet.Worksheet) -> dict[str, str]
 
 
 def parse_workbook(path: Path) -> list[RateRow]:
-    if "Van Heugten" in path.name:
+    if "van heugten" in path.name.lower() or path.name.lower().startswith("vht "):
         return parse_van_heugten_workbook(path)
     if "Drost" in path.name:
         return parse_drost_workbook(path)
@@ -345,6 +344,24 @@ def parse_van_heugten_workbook(path: Path) -> list[RateRow]:
         shared_strings = read_shared_strings(zf)
         sheets = workbook_sheets(zf)
         for sheet_name, sheet_path in sheets:
+            if sheet_name in ("DE EXPORT", "FR EXPORT"):
+                cells = read_sheet_cells(zf, sheet_path, shared_strings, max_row=110)
+                if cells.get((5, 2)) != "Laadmeter" or cells.get((5, 3)) != "Gewicht kg":
+                    raise ValueError(f"Onbekende Van Heugten-indeling: {sheet_name}")
+                zones = [(col, str(value).strip().zfill(2)) for (r, col), value in cells.items()
+                         if r == 5 and col >= 4 and re.fullmatch(r"\d{1,2}", str(value).strip())]
+                for row_idx in range(6, 111):
+                    max_ldm = as_number(cells.get((row_idx, 2)))
+                    max_kg = as_number(cells.get((row_idx, 3)))
+                    if max_ldm is None or max_kg is None:
+                        continue
+                    for col, zone in zones:
+                        price = as_number(cells.get((row_idx, col)))
+                        if price is not None and price > 0:
+                            rows.append(RateRow(sheet_name[:2], zone, max_kg, max_ldm,
+                                                None, None, price, None,
+                                                "Van Heugten Transport", path.name))
+                continue
             if not sheet_name.endswith("-Exp") or sheet_name.endswith("(O)"):
                 continue
             country_code = country_map.get(sheet_name.split("-", 1)[0].upper(), sheet_name.split("-", 1)[0].upper())

@@ -12,6 +12,11 @@ streamlit run app.py
 
 De standaardstaffels staan in `data/` en worden automatisch geladen.
 
+Van Heugten FR en DE gebruiken uitsluitend `VHT Tarievencalculator 2027 FR + DE.xlsx`
+(geldig 1 januari t/m 31 december 2027). De oude 2026-bestanden worden niet meer
+standaard geladen. De bestaande diesel- en roadtaxinstellingen blijven gelden;
+de toeslagbladen uit de calculator worden niet automatisch overgenomen.
+
 Je kunt optioneel extra `.xlsx` tariefbestanden uploaden via de sidebar. De app leest per workbook de tariefstaffels, zoekt de juiste postcodezone per vervoerder, en kiest de eerste passende staffel op basis van gewicht, laadmeters en pallet-aantallen.
 
 ## Excel-zendingen
